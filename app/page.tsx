@@ -1,0 +1,135 @@
+'use client';
+
+import React, { useState, useRef } from 'react';
+import ControlPanel from '@/components/ControlPanel';
+import Whiteboard from '@/components/Whiteboard';
+import { useSpeechPlayer } from '@/hooks/useSpeechPlayer';
+import { useScreenRecorder } from '@/hooks/useScreenRecorder';
+import { generateLessonContent } from '@/app/actions/generateLesson';
+import { processBlocks } from '@/lib/textUtils';
+import { PlayerStatus, Token, LessonBlock } from '@/lib/types';
+
+export default function Home() {
+    const [prompt, setPrompt] = useState<string>('Explain photosynthesis with a diagram.');
+    const [blocks, setBlocks] = useState<LessonBlock[]>([]);
+    const [tokens, setTokens] = useState<Token[]>([]);
+    const [fullText, setFullText] = useState<string>('');
+
+    // Track if we are in a "recording session" to stop recorder automatically
+    const isRecordingSession = useRef(false);
+
+    const { isRecording, startRecording, stopRecording } = useScreenRecorder();
+
+    const handlePlaybackComplete = () => {
+        if (isRecordingSession.current) {
+            stopRecording();
+            isRecordingSession.current = false;
+        }
+    };
+
+    const {
+        status,
+        revealedIndex,
+        voiceRate,
+        setVoiceRate,
+        play,
+        pause,
+        resume,
+        stop
+    } = useSpeechPlayer({ onComplete: handlePlaybackComplete });
+
+    const onGenerateClick = async () => {
+        stop();
+        setBlocks([]);
+        setTokens([]);
+        setFullText('');
+
+        try {
+            // Update status to generating
+            const generatedBlocks = await generateLessonContent(prompt);
+            const { tokens: newTokens, fullText: newFullText } = processBlocks(generatedBlocks);
+
+            setBlocks(generatedBlocks);
+            setTokens(newTokens);
+            setFullText(newFullText);
+
+            // Auto-play
+            if (newTokens.length > 0) {
+                play(newFullText, newTokens);
+            }
+
+        } catch (err) {
+            console.error(err);
+            alert("Failed to generate content. Please try again.");
+        }
+    };
+
+    const handleReplay = () => {
+        if (fullText && tokens.length > 0) {
+            play(fullText, tokens);
+        }
+    };
+
+    const handleDownloadClick = async () => {
+        if (blocks.length === 0) return;
+
+        const confirmed = window.confirm(
+            "📹 RECORD LESSON AS VIDEO\n\n" +
+            "To capture audio WITH the lesson:\n\n" +
+            "✅ RECOMMENDED: System Audio\n" +
+            "1. Select \"Entire Screen\" (not \"This Tab\")\n" +
+            "2. Check \"Share audio\" → \"System Audio\"\n" +
+            "3. Click \"Share\"\n\n" +
+            "⚠️ Important:\n" +
+            "- Make sure no other apps are playing audio\n" +
+            "- This captures your entire screen + system sounds\n" +
+            "- Lesson will replay automatically\n\n" +
+            "Alternative: Select \"This Tab\" + \"Share tab audio\"\n" +
+            "(May not capture voice - system audio works better)\n\n" +
+            "Continue?"
+        );
+        if (!confirmed) return;
+
+        const started = await startRecording();
+        if (started) {
+            isRecordingSession.current = true;
+            // Stop current playback if any
+            stop();
+            // Restart playback for recording
+            setTimeout(() => {
+                play(fullText, tokens);
+            }, 1000); // Delay to ensure recorder is ready
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row p-4 md:p-8 gap-6 h-screen overflow-hidden">
+            {/* Sidebar Controls */}
+            <div className="w-full md:w-1/3 lg:w-1/4 h-full shrink-0">
+                <ControlPanel
+                    prompt={prompt}
+                    setPrompt={setPrompt}
+                    status={status}
+                    onGenerate={onGenerateClick}
+                    onPause={pause}
+                    onResume={() => status === PlayerStatus.COMPLETED ? handleReplay() : resume()}
+                    onStop={stop}
+                    onDownload={handleDownloadClick}
+                    rate={voiceRate}
+                    setRate={setVoiceRate}
+                    isRecording={isRecording}
+                />
+            </div>
+
+            {/* Main Whiteboard Area */}
+            <div className="flex-1 h-full min-h-[500px]">
+                <Whiteboard
+                    blocks={blocks}
+                    tokens={tokens}
+                    revealedIndex={revealedIndex}
+                    status={status}
+                />
+            </div>
+        </div>
+    );
+}
