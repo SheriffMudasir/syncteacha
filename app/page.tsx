@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react';
 import ControlPanel from '@/components/ControlPanel';
+import QuestionPreview from '@/components/QuestionPreview';
 import Whiteboard from '@/components/Whiteboard';
 import { useSpeechPlayer } from '@/hooks/useSpeechPlayer';
 import { useScreenRecorder } from '@/hooks/useScreenRecorder';
@@ -39,6 +40,7 @@ export default function Home() {
 
     const {
         status,
+        setStatus,
         revealedIndex,
         voiceRate,
         setVoiceRate,
@@ -50,6 +52,7 @@ export default function Home() {
 
     const onGenerateClick = async () => {
         stop();
+        setStatus(PlayerStatus.GENERATING); // Set generating status immediately
         setBlocks([]);
         setTokens([]);
         setFullText('');
@@ -73,6 +76,7 @@ export default function Home() {
 
         } catch (err) {
             console.error(err);
+            setStatus(PlayerStatus.IDLE); // Reset status on error
             alert("Failed to solve the question. Please try again.");
         }
     };
@@ -115,23 +119,33 @@ export default function Home() {
         }
     };
 
+    // Show QuestionPreview during playback or recording
+    const showQuestionPreview = status === PlayerStatus.PLAYING || isRecording;
+
     return (
         <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row p-4 md:p-8 gap-6 h-screen overflow-hidden">
-            {/* Sidebar Controls */}
+            {/* Sidebar - switches between ControlPanel and QuestionPreview */}
             <div className="w-full md:w-1/3 lg:w-1/4 h-full shrink-0">
-                <ControlPanel
-                    questionData={questionData}
-                    setQuestionData={setQuestionData}
-                    status={status}
-                    onGenerate={onGenerateClick}
-                    onPause={pause}
-                    onResume={() => status === PlayerStatus.COMPLETED ? handleReplay() : resume()}
-                    onStop={stop}
-                    onDownload={handleDownloadClick}
-                    rate={voiceRate}
-                    setRate={setVoiceRate}
-                    isRecording={isRecording}
-                />
+                {showQuestionPreview ? (
+                    <QuestionPreview
+                        questionData={questionData}
+                        questionContext={questionContext}
+                    />
+                ) : (
+                    <ControlPanel
+                        questionData={questionData}
+                        setQuestionData={setQuestionData}
+                        status={status}
+                        onGenerate={onGenerateClick}
+                        onPause={pause}
+                        onResume={() => status === PlayerStatus.COMPLETED ? handleReplay() : resume()}
+                        onStop={stop}
+                        onDownload={handleDownloadClick}
+                        rate={voiceRate}
+                        setRate={setVoiceRate}
+                        isRecording={isRecording}
+                    />
+                )}
             </div>
 
             {/* Main Whiteboard Area */}
@@ -148,3 +162,4 @@ export default function Home() {
         </div>
     );
 }
+

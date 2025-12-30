@@ -115,6 +115,7 @@ export const useSpeechPlayer = ({ onComplete }: UseSpeechPlayerProps = {}) => {
 
   return {
     status,
+    setStatus,
     revealedIndex,
     voiceRate,
     setVoiceRate,

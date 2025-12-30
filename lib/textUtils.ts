@@ -5,8 +5,8 @@ export const processBlocks = (blocks: LessonBlock[]): { tokens: Token[], fullTex
     const tokens: Token[] = [];
 
     blocks.forEach((block, blockIndex) => {
-        // Only text blocks contribute to the spoken text and tokens
-        if (block.type === 'text') {
+        // Process both text and equation blocks for spoken text and tokens
+        if (block.type === 'text' || block.type === 'equation') {
             const blockStartChar = fullText.length;
             const text = block.content;
 
@@ -36,7 +36,7 @@ export const processBlocks = (blocks: LessonBlock[]): { tokens: Token[], fullTex
                 // but it ensures words don't merge.
             }
         } else {
-            // For visual blocks, we don't add tokens or text to TTS directly.
+            // For visual blocks (mermaid, plot, image_prompt), we don't add tokens or text to TTS directly.
             // They will be rendered based on the blockIndex of the surrounding text.
         }
     });

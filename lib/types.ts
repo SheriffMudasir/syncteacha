@@ -6,7 +6,7 @@ export interface Token {
     blockIndex: number;
 }
 
-export type BlockType = 'text' | 'mermaid' | 'image_prompt' | 'plot';
+export type BlockType = 'text' | 'equation' | 'mermaid' | 'image_prompt' | 'plot';
 
 export interface LessonBlock {
     type: BlockType;

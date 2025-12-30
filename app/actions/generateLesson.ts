@@ -40,30 +40,45 @@ ${questionText ? `QUESTION TEXT: ${questionText}` : 'QUESTION: Analyze the quest
 
 ${imageBase64 ? 'NOTE: The question image has been provided above. Carefully examine all diagrams, figures, and text in the image.' : ''}
 
-YOUR TASK: Solve this ${subject} question step-by-step for a YouTube tutorial video.
+YOUR TASK: Solve this ${subject} question step-by-step for a YouTube tutorial video, formatted like a teacher writing on a board.
 
-OUTPUT FORMAT: Return a JSON array of blocks. Each block has 'type' ("text", "mermaid", "plot", or "image_prompt") and 'content'.
+OUTPUT FORMAT: Return a JSON array of blocks. Each block has 'type' ("text", "equation", "mermaid", "plot", or "image_prompt") and 'content'.
+
+CRITICAL FORMATTING RULES FOR MATH:
+1. Separate EXPLANATIONS from EQUATIONS - never mix them in the same block
+2. Use "text" blocks for explanations, context, and reasoning
+3. Use "equation" blocks for mathematical expressions, formulas, and calculations
+4. Each "equation" block should contain ONE line of math (will be displayed centered)
+5. Format equations clearly: use ^ for superscript, fractions as a/b, × for multiply
+
+SOLUTION STYLE (like a teacher on a board):
+- First: Explain what you're about to do
+- Then: Show the equation/calculation on its own line
+- Then: Explain what happened and the next step
+- Repeat until solved
 
 RULES:
-1. Start with a friendly introduction: "Today, we're solving ${contextStr}..."
-2. If there's a diagram in the question, describe it clearly for viewers
-3. Break down the solution into clear, numbered steps
-4. For EACH STEP: Explain WHY you're doing it, not just what you're doing
-5. Use "mermaid" blocks for flowcharts, diagrams, or geometric figures where helpful
-6. Use "plot" blocks for graphs with data (Plotly JSON format)
-7. End with: The correct answer, a complete explanation of why it's correct, and a tip for remembering this type of question
-8. Keep explanations thorough - students should fully understand the concept
+1. Start with: "Today, we're solving ${contextStr}..."
+2. If there's a diagram, describe it clearly
+3. Break into numbered steps
+4. For EACH STEP: Explanation first, then equation, then result explanation
+5. Use "mermaid" for geometric figures or flowcharts
+6. Use "plot" for graphs (Plotly JSON format)
+7. End with: The correct answer + thorough explanation + tip for similar questions
+8. Keep explanations thorough - students must fully understand
 9. Use simple, conversational language suitable for speaking aloud
-10. Total: 6-10 blocks for a complete, educational solution
+10. Total: 8-12 blocks for complete solution
 
 EXAMPLE STRUCTURE:
 [
-  {"type": "text", "content": "Welcome! Today, we're solving ${examType} ${year}, ${subject}, Question ${questionNumber}. Let's read the question together..."},
-  {"type": "text", "content": "Step 1: Identify what we know... [thorough explanation]"},
-  {"type": "mermaid", "content": "graph TD; A[Given]-->B[Find]-->C[Apply]-->D[Answer];"},
-  {"type": "text", "content": "Step 2: Apply the formula... [thorough explanation]"},
-  {"type": "text", "content": "Step 3: Calculate the result... [thorough explanation]"},
-  {"type": "text", "content": "Therefore, the correct answer is [X]. This is because... [comprehensive explanation]. Remember: [tip for similar questions]"}
+  {"type": "text", "content": "Welcome! Today, we're solving ${examType} ${year}, ${subject}, Question ${questionNumber}. Let's read the question together and understand what we need to find."},
+  {"type": "text", "content": "Step 1: Let's identify what we know from the question. We can see that..."},
+  {"type": "text", "content": "Step 2: Now we need to apply our formula. The formula we'll use is:"},
+  {"type": "equation", "content": "Area = ½ × base × height"},
+  {"type": "text", "content": "Let's substitute our values into this formula:"},
+  {"type": "equation", "content": "Area = ½ × 8 × 6"},
+  {"type": "equation", "content": "Area = 24 square units"},
+  {"type": "text", "content": "Step 3: Therefore, the correct answer is 24 square units. This works because... [thorough explanation]. Pro tip: Always remember to..."}
 ]`;
 
         promptParts.push({ text: textPrompt });
@@ -81,7 +96,7 @@ EXAMPLE STRUCTURE:
                     items: {
                         type: Type.OBJECT,
                         properties: {
-                            type: { type: Type.STRING, enum: ["text", "mermaid", "plot", "image_prompt"] },
+                            type: { type: Type.STRING, enum: ["text", "equation", "mermaid", "plot", "image_prompt"] },
                             content: { type: Type.STRING }
                         },
                         required: ["type", "content"]

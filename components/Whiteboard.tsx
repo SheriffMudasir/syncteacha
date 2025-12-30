@@ -135,6 +135,11 @@ const Whiteboard: React.FC<WhiteboardProps> = ({
 
             if (!isVisible) return <div key={bIdx} className="opacity-0 h-0 overflow-hidden"></div>;
 
+            // Skip blocks with empty content
+            if (!block.content || block.content.trim() === '') {
+              return null;
+            }
+
             if (block.type === 'text') {
               return (
                 <div key={bIdx} className="font-hand text-2xl md:text-3xl leading-relaxed tracking-wide text-ink whitespace-pre-wrap transition-opacity duration-500">
@@ -160,6 +165,40 @@ const Whiteboard: React.FC<WhiteboardProps> = ({
                       </span>
                     );
                   })}
+                </div>
+              );
+            } else if (block.type === 'equation') {
+              // Equation block - centered like a teacher's board work
+              return (
+                <div key={bIdx} className="my-4 py-3 animate-fade-in-up">
+                  <div className="flex justify-center">
+                    <div className="inline-block px-8 py-3 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border-2 border-indigo-200 shadow-sm">
+                      <div className="font-mono text-2xl md:text-3xl font-semibold text-indigo-900 tracking-wide text-center">
+                        {tokens.filter(t => t.blockIndex === bIdx).map((token) => {
+                          const globalTokenIndex = tokens.indexOf(token);
+                          const isRevealed = globalTokenIndex <= revealedIndex;
+                          const isCurrent = globalTokenIndex === revealedIndex;
+                          const isFuture = !isRevealed;
+
+                          if (token.isWhitespace) return <span key={globalTokenIndex}>{token.text}</span>;
+
+                          return (
+                            <span
+                              key={globalTokenIndex}
+                              ref={isCurrent ? activeElementRef : null}
+                              className={`
+                                  inline-block transition-all duration-300 rounded px-0.5
+                                  ${isFuture ? 'opacity-0 blur-sm translate-y-2' : 'opacity-100 blur-0 translate-y-0'}
+                                  ${isCurrent ? 'bg-yellow-300 scale-110 shadow-sm' : ''}
+                                `}
+                            >
+                              {token.text}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               );
             } else if (block.type === 'mermaid') {

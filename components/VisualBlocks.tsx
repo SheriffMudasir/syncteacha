@@ -24,6 +24,8 @@ let mermaidInitialized = false;
 
 export const MermaidBlock: React.FC<{ chart: string }> = ({ chart }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [errorMsg, setErrorMsg] = useState<string>('');
 
   useEffect(() => {
     // Initialize mermaid on first use (client-side only)
@@ -39,18 +41,52 @@ export const MermaidBlock: React.FC<{ chart: string }> = ({ chart }) => {
 
     if (containerRef.current && mermaidInitialized) {
       const id = `mermaid-${Math.random().toString(36).substr(2, 9)}`;
-      mermaid.render(id, chart).then(({ svg }) => {
+
+      // Clean the chart content - sometimes AI adds extra backticks or formatting
+      let cleanChart = chart.trim();
+      if (cleanChart.startsWith('```mermaid')) {
+        cleanChart = cleanChart.replace(/^```mermaid\n?/, '').replace(/```$/, '').trim();
+      }
+      if (cleanChart.startsWith('```')) {
+        cleanChart = cleanChart.replace(/^```\n?/, '').replace(/```$/, '').trim();
+      }
+
+      console.log('Rendering Mermaid chart:', cleanChart);
+
+      mermaid.render(id, cleanChart).then(({ svg }) => {
         if (containerRef.current) {
           containerRef.current.innerHTML = svg;
+          setStatus('success');
         }
       }).catch(err => {
-        console.error("Mermaid failed to render", err);
-        if (containerRef.current) {
-          containerRef.current.innerText = "Error rendering diagram.";
-        }
+        console.error("Mermaid failed to render:", err, "Chart:", cleanChart);
+        setStatus('error');
+        setErrorMsg(err.message || 'Failed to render diagram');
       });
     }
   }, [chart]);
+
+  if (status === 'loading') {
+    return (
+      <div className="my-6 p-6 bg-gray-50 rounded-lg border border-gray-200 flex items-center justify-center gap-3">
+        <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        <span className="text-gray-500">Rendering diagram...</span>
+      </div>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="my-6 p-4 bg-red-50 rounded-lg border border-red-200">
+        <div className="text-red-600 font-medium mb-1">Diagram Error</div>
+        <div className="text-red-500 text-sm">{errorMsg}</div>
+        <details className="mt-2">
+          <summary className="text-xs text-gray-500 cursor-pointer">Show raw code</summary>
+          <pre className="mt-2 text-xs bg-gray-100 p-2 rounded overflow-x-auto">{chart}</pre>
+        </details>
+      </div>
+    );
+  }
 
   return (
     <div className="my-6 p-4 bg-white rounded-lg shadow-sm border border-gray-100 flex justify-center overflow-x-auto">
