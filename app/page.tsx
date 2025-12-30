@@ -5,15 +5,25 @@ import ControlPanel from '@/components/ControlPanel';
 import Whiteboard from '@/components/Whiteboard';
 import { useSpeechPlayer } from '@/hooks/useSpeechPlayer';
 import { useScreenRecorder } from '@/hooks/useScreenRecorder';
-import { generateLessonContent } from '@/app/actions/generateLesson';
+import { generateExamSolution } from '@/app/actions/generateLesson';
 import { processBlocks } from '@/lib/textUtils';
-import { PlayerStatus, Token, LessonBlock } from '@/lib/types';
+import { PlayerStatus, Token, LessonBlock, QuestionData } from '@/lib/types';
+
+const initialQuestionData: QuestionData = {
+    examType: 'JAMB',
+    subject: 'Mathematics',
+    year: '2024',
+    questionNumber: '',
+    questionText: '',
+    imageBase64: undefined
+};
 
 export default function Home() {
-    const [prompt, setPrompt] = useState<string>('Explain photosynthesis with a diagram.');
+    const [questionData, setQuestionData] = useState<QuestionData>(initialQuestionData);
     const [blocks, setBlocks] = useState<LessonBlock[]>([]);
     const [tokens, setTokens] = useState<Token[]>([]);
     const [fullText, setFullText] = useState<string>('');
+    const [questionContext, setQuestionContext] = useState<string>('');
 
     // Track if we are in a "recording session" to stop recorder automatically
     const isRecordingSession = useRef(false);
@@ -44,9 +54,12 @@ export default function Home() {
         setTokens([]);
         setFullText('');
 
+        // Build context string for whiteboard header
+        const context = `${questionData.examType} ${questionData.year} - ${questionData.subject}${questionData.questionNumber ? ` - Q${questionData.questionNumber}` : ''}`;
+        setQuestionContext(context);
+
         try {
-            // Update status to generating
-            const generatedBlocks = await generateLessonContent(prompt);
+            const generatedBlocks = await generateExamSolution(questionData);
             const { tokens: newTokens, fullText: newFullText } = processBlocks(generatedBlocks);
 
             setBlocks(generatedBlocks);
@@ -60,7 +73,7 @@ export default function Home() {
 
         } catch (err) {
             console.error(err);
-            alert("Failed to generate content. Please try again.");
+            alert("Failed to solve the question. Please try again.");
         }
     };
 
@@ -107,8 +120,8 @@ export default function Home() {
             {/* Sidebar Controls */}
             <div className="w-full md:w-1/3 lg:w-1/4 h-full shrink-0">
                 <ControlPanel
-                    prompt={prompt}
-                    setPrompt={setPrompt}
+                    questionData={questionData}
+                    setQuestionData={setQuestionData}
                     status={status}
                     onGenerate={onGenerateClick}
                     onPause={pause}
@@ -128,6 +141,8 @@ export default function Home() {
                     tokens={tokens}
                     revealedIndex={revealedIndex}
                     status={status}
+                    questionContext={questionContext}
+                    questionImage={questionData.imageBase64}
                 />
             </div>
         </div>

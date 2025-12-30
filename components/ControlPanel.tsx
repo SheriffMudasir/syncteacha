@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { PlayerStatus } from '@/lib/types';
+import { PlayerStatus, QuestionData } from '@/lib/types';
+import QuestionInput from './QuestionInput';
 import {
   PlayIcon,
   PauseIcon,
@@ -12,8 +13,8 @@ import {
 } from '@heroicons/react/24/solid';
 
 interface ControlPanelProps {
-  prompt: string;
-  setPrompt: (s: string) => void;
+  questionData: QuestionData;
+  setQuestionData: (data: QuestionData) => void;
   status: PlayerStatus;
   onGenerate: () => void;
   onPause: () => void;
@@ -26,8 +27,8 @@ interface ControlPanelProps {
 }
 
 const ControlPanel: React.FC<ControlPanelProps> = ({
-  prompt,
-  setPrompt,
+  questionData,
+  setQuestionData,
   status,
   onGenerate,
   onPause,
@@ -40,60 +41,66 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
 }) => {
   const isGenerating = status === PlayerStatus.GENERATING;
   const isPlaying = status === PlayerStatus.PLAYING;
-  const isPaused = status === PlayerStatus.PAUSED;
   const hasContent = status !== PlayerStatus.IDLE && status !== PlayerStatus.GENERATING;
 
+  // Check if we have enough info to generate
+  const canGenerate = (questionData.questionText.trim() || questionData.imageBase64) && !isGenerating && !isPlaying && !isRecording;
+
   return (
-    <div className="bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-6 h-full border border-gray-100">
+    <div className="bg-white rounded-2xl shadow-xl p-6 flex flex-col gap-5 h-full border border-gray-100 overflow-y-auto">
+      {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-gray-800 mb-2 flex items-center gap-2">
-          <span className="bg-indigo-600 text-white p-1 rounded-md">
+        <h1 className="text-2xl font-bold text-gray-800 mb-1 flex items-center gap-2">
+          <span className="bg-indigo-600 text-white p-1.5 rounded-lg">
             <SparklesIcon className="w-5 h-5" />
           </span>
           SyncTeacha
         </h1>
-        <p className="text-gray-500 text-sm">Enter a topic, generate a lesson, and watch the whiteboard.</p>
+        <p className="text-gray-500 text-sm">Solve JAMB, WAEC, NECO questions with AI-powered explanations</p>
       </div>
 
-      <div className="flex-1 flex flex-col gap-4">
-        <label className="flex flex-col gap-2">
-          <span className="font-semibold text-gray-700">What do you want to learn?</span>
-          <textarea
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            disabled={isPlaying || isGenerating || isRecording}
-            className="w-full h-32 p-4 rounded-xl border-2 border-gray-200 focus:border-indigo-500 focus:ring-0 resize-none transition-colors bg-gray-50 text-gray-800 disabled:opacity-50"
-            placeholder="e.g. Teach me about photosynthesis..."
-          />
-        </label>
-
-        <button
-          onClick={onGenerate}
-          disabled={!prompt.trim() || isGenerating || isPlaying || isRecording}
-          className={`
-            w-full py-4 rounded-xl font-bold text-lg shadow-md transition-all transform active:scale-95 flex items-center justify-center gap-2
-            ${!prompt.trim() || isGenerating || isPlaying || isRecording
-              ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-              : 'bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-lg'
-            }
-          `}
-        >
-          {isGenerating ? (
-            <>
-              <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Thinking...
-            </>
-          ) : (
-            <>Generate Lesson</>
-          )}
-        </button>
+      {/* Question Input */}
+      <div className="flex-1 overflow-y-auto">
+        <QuestionInput
+          questionData={questionData}
+          setQuestionData={setQuestionData}
+          status={status}
+          isRecording={isRecording}
+        />
       </div>
 
+      {/* Generate Button */}
+      <button
+        onClick={onGenerate}
+        disabled={!canGenerate}
+        className={`
+          w-full py-4 rounded-xl font-bold text-lg shadow-md transition-all transform active:scale-95 flex items-center justify-center gap-2
+          ${!canGenerate
+            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+            : 'bg-indigo-600 text-white hover:bg-indigo-700 hover:shadow-lg'
+          }
+        `}
+      >
+        {isGenerating ? (
+          <>
+            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Solving Question...
+          </>
+        ) : (
+          <>
+            <SparklesIcon className="w-5 h-5" />
+            Solve Question
+          </>
+        )}
+      </button>
+
+      {/* Playback Controls */}
       {hasContent && (
-        <div className="border-t border-gray-100 pt-6 flex flex-col gap-4 animate-fade-in">
+        <div className="border-t border-gray-100 pt-5 flex flex-col gap-4 animate-fade-in">
+          {/* Speed Control */}
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-gray-600 flex items-center gap-2">
               <SpeakerWaveIcon className="w-4 h-4" />
@@ -111,6 +118,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             className="w-full accent-indigo-600 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
           />
 
+          {/* Play/Pause/Stop Buttons */}
           <div className="flex gap-2 mt-2">
             {!isPlaying ? (
               <button
@@ -140,6 +148,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             </button>
           </div>
 
+          {/* Download Button */}
           <button
             onClick={onDownload}
             disabled={isRecording || isGenerating || isPlaying}
